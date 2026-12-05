@@ -352,20 +352,25 @@ class _ScanLocationState extends State<ScanLocation> {
   }
 
   Future<void> resolve(String raw) async {
-    if (busy) return;
+    if (!mounted || busy || ModalRoute.of(context)?.isCurrent != true) return;
     setState(() => busy = true);
     try {
       final location = await widget.api.get(
         '/locations/resolve?code=${Uri.encodeComponent(raw.trim())}',
       );
-      if (mounted) Navigator.pop(context, Json.from(location));
+      if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+      final result = Json.from(location);
+      // Keep the detection locked while the scanner route animates out.
+      setState(() => scanning = false);
+      Navigator.pop(context, result);
     } catch (e) {
       if (mounted) {
-        setState(() => scanning = false);
-        showError(context, e);
+        setState(() {
+          scanning = false;
+          busy = false;
+        });
+        if (ModalRoute.of(context)?.isCurrent == true) showError(context, e);
       }
-    } finally {
-      if (mounted) setState(() => busy = false);
     }
   }
 
