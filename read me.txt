@@ -1,0 +1,257 @@
+CampusFix - First-time Setup and Login Guide
+===========================================
+
+1. About the project
+--------------------
+CampusFix is a Flutter application with Student and Maintenance Staff interfaces.
+The backend uses Node.js / Express, and the database uses PostgreSQL.
+Running it in a browser uses Flutter Web; installing an APK uses the Android app.
+Flutter alone is not enough: the database and backend must also be running.
+
+2. Required software
+--------------------
+Install on your development computer:
+- Git, to obtain the complete project.
+- Flutter SDK with a Dart version satisfying ^3.13.7 in pubspec.yaml.
+  Dart is included with Flutter; a separate Dart installation is unnecessary.
+- Node.js and npm. backend/package.json requires Node.js >= 20.11.
+- Either Docker Desktop (for the included PostgreSQL 17 container) or your own
+  PostgreSQL installation. Avoid running both on port 5432 simultaneously.
+
+For desktop browser testing:
+- Google Chrome.
+
+For Android app testing:
+- Android Studio, Android SDK, and Android SDK Command-line Tools.
+- An Android emulator or an Android phone with USB debugging enabled.
+- Run flutter doctor and resolve the missing components it reports.
+- Run flutter doctor --android-licenses to accept the Android SDK licenses.
+
+For accessing the web preview from a phone over the internet (optional):
+- ngrok and your own ngrok account. Configure your Authtoken locally.
+- Do not upload Authtokens, backend/.env, database passwords, or certificate
+  private keys to GitHub.
+
+For a native iOS app (optional):
+- macOS, Xcode, and the appropriate signing configuration are required.
+- Windows cannot directly build the native iOS app, but it can host the backend
+  and an HTTPS web preview for an iPhone browser.
+
+3. First-time setup on a new computer (Docker database)
+------------------------------------------------------
+The commands below use Windows PowerShell.
+Open the complete CampusFix project folder. Confirm that it contains pubspec.yaml,
+backend, lib/ui, lib/data, scripts, and compose.yaml. Do not download only main.dart.
+
+Step A: Prepare Flutter dependencies from the project root:
+  flutter doctor
+  flutter pub get
+
+Step B: Start Docker Desktop, then run from the project root:
+  docker compose up -d postgres
+
+The default local database settings in compose.yaml are:
+  Database: campusfix
+  User: campusfix
+  Password: campusfix_local
+These are local-development defaults. If you change POSTGRES_PASSWORD, also update
+DATABASE_URL to match.
+
+Step C: Initialize the backend on a new installation:
+  cd backend
+  npm ci
+  Copy-Item .env.example .env
+
+Do not overwrite an existing .env file. Open backend/.env in a text editor.
+With the default Docker settings above, use:
+  DATABASE_URL=postgresql://campusfix:campusfix_local@localhost:5432/campusfix
+
+Set a password for the demo accounts before seeding. For local demonstration only,
+you can use this example:
+  SEED_PASSWORD=CampusFixDemo2026!
+
+Then run:
+  npm run migrate
+  npm run seed
+  npm start
+
+Keep the backend terminal running. Visiting http://localhost:3000/health should
+return a JSON response with status: ok.
+
+Step D: Open another terminal at the project root and start the browser app:
+  flutter run -d chrome --web-port=5173 --dart-define=API_URL=http://localhost:3000
+
+The demo email/password accounts below work without Google OAuth configuration.
+
+Without Docker:
+Install and start PostgreSQL, then follow the backend/setup-local.ps1 instructions
+in README.md, or create the database and configure DATABASE_URL yourself.
+setup-local.ps1 generates its own credentials, so the example password above does
+not apply when using that setup method.
+
+4. Student and Staff login accounts
+----------------------------------
+Running npm run seed creates the following demo accounts:
+
+Student page:
+  Page: The default student login page. Click Student login if on the staff page.
+  Email: tarumt@student.edu.my
+  Password: The SEED_PASSWORD used when this account was first created.(z91vWTZvfGaI4HV7)
+  For a new database initialized with this guide's example: CampusFixDemo2026!
+
+Staff page:
+  Page: Click Staff login at the top-right of the login page.
+  Email: daniel@tarc.edu.my
+  Password: The SEED_PASSWORD used when this account was first created.(z91vWTZvfGaI4HV7)
+  For a new database initialized with this guide's example: CampusFixDemo2026!
+
+Important:
+- CampusFixDemo2026! is an example for a new database. It is not necessarily the
+  password used on the original developer's computer.
+- When connecting to an existing database, ask its owner for the current demo
+  account credentials.
+- Re-running seed does not reset existing passwords, reports, or points.
+- If an account password was changed in Profile, use the updated password.
+- Student accounts cannot log in through the Staff page, and vice versa.
+- Public staff registration is not provided. Staff use email/password login;
+  Google login is not available on the Staff page.
+
+Student Google login (optional):
+- Supports verified @student.tarc.edu.my school Google accounts.
+- First login creates a student profile; it does not grant staff permissions.
+- Set GOOGLE_CLIENT_ID in backend/.env and pass the same Web client ID when
+  running or building Flutter:
+  --dart-define=GOOGLE_CLIENT_ID=YOUR_WEB_CLIENT_ID
+- In Google Cloud, register the actual web origin (scheme, hostname, and port)
+  under the same Web OAuth client's Authorized JavaScript origins.
+- On a phone, use an authorized HTTPS domain. A raw LAN IP cannot be registered
+  as a Google Web login origin.
+- Google-created internal identifiers are not real student IDs and are hidden
+  from the Student ID field in Profile.
+
+5. Starting the project again
+-----------------------------
+On a computer using the Docker setup:
+  1) Start Docker Desktop.
+  2) From the project root: docker compose up -d postgres
+  3) From the backend folder: npm start
+  4) In another terminal, run the Flutter command in Step D from the project root.
+
+Do not recreate .env or initialize the database every time you start the project.
+
+scripts/start-local.ps1 is a convenience script for the original developer's
+project-local PostgreSQL installation under .local/pgsql. A normal clone does not
+include that directory. Do not assume this script or the original developer's
+local Android Studio Run Configuration will work unchanged on a new computer.
+
+6. Android emulator and physical Android phone
+---------------------------------------------
+Start an Android emulator, then run from the project root:
+  flutter devices
+  flutter run -d <ANDROID_DEVICE_ID> --dart-define=API_URL=http://10.0.2.2:3000
+Replace <ANDROID_DEVICE_ID> with an ID shown by flutter devices.
+
+Physical Android phone (local debug build):
+- Connect the phone and computer to a network that allows device-to-device access.
+- Automatically detect the computer's current LAN IP using the Windows script:
+  flutter devices
+  powershell -ExecutionPolicy Bypass -File scripts/run-android-lan.ps1 -DeviceId <ANDROID_DEVICE_ID>
+  Replace <ANDROID_DEVICE_ID> with the physical phone ID. Connect it by USB with
+  USB debugging enabled; keep the phone and computer on the same local network.
+  Start the database and backend first. The script checks backend connectivity,
+  detects the active physical adapter, and passes API_URL to Flutter automatically.
+- Preview the selected address without launching the app:
+  powershell -ExecutionPolicy Bypass -File scripts/run-android-lan.ps1 -PrintOnly
+- If both Wi-Fi and Ethernet are active, select the phone's network explicitly:
+  powershell -ExecutionPolicy Bypass -File scripts/run-android-lan.ps1 -DeviceId <ANDROID_DEVICE_ID> -InterfaceAlias "Wi-Fi"
+  Replace Wi-Fi with the adapter's actual name if different.
+- Allow access to the backend port through the computer's firewall on that network.
+- After changing Wi-Fi, stop the Flutter run and rerun the script. It detects the
+  new address; no manual IP editing is needed. This is launch-time configuration,
+  not automatic service discovery inside an already installed APK.
+- The script uses PORT from backend/.env (default 3000); override with -Port.
+- Google OAuth native Android configuration is separate; this script launches
+  the email/password login workflow without configuring Google credentials.
+- Release builds should use an HTTPS API endpoint.
+
+7. Phone web preview with ngrok (optional)
+-----------------------------------------
+First complete the database and backend setup in Section 3.
+
+A) Add this line to backend/.env:
+  LOCAL_WEB_PREVIEW=1
+   Restart the backend to load the setting.
+
+B) Build the phone web preview from the project root:
+  flutter build web --release --no-web-resources-cdn --base-href=/mobile/ --output=build/mobile-web
+   To enable student Google login, append the GOOGLE_CLIENT_ID dart-define.
+   Do not set API_URL to localhost for this build. The phone preview uses its own
+   page origin to reach the backend.
+
+C) Configure your own ngrok Token locally and start the tunnel:
+  ngrok config add-authtoken <YOUR_AUTHTOKEN>
+  ngrok http 3000 --url https://<YOUR_NGROK_DOMAIN>
+   Replace the placeholders, including the angle brackets, with your actual values.
+
+D) Open this address on the phone:
+  https://<YOUR_NGROK_DOMAIN>/mobile/
+
+- Use a domain assigned to your own ngrok account, not the original developer's.
+- For Google login, register the origin without /mobile/ in Google Cloud.
+- The free ngrok plan may show a Visit Site page before opening the app.
+- Keep the computer, database, backend, and ngrok running.
+- With ngrok, the phone does not need to use the same Wi-Fi as the computer.
+- Allow camera access for photos and scanning. Browser scanning requires HTTPS
+  or localhost; a phone should use the HTTPS address.
+- After changing Dart or web code, rebuild the phone preview and refresh the whole
+  browser page.
+
+8. Basic use and testing
+-----------------------
+Student: Submit reports, select or scan locations, upload photos, track repairs,
+and redeem vouchers.
+Staff: View assigned reports, update progress, upload Before/After photos, and
+complete repairs.
+New reports are automatically assigned to the staff member with the fewest
+unfinished reports. Completing a repair requires both Before and After photos.
+Vouchers display real issued codes and barcodes. Merchant validation is not yet
+integrated; do not treat them as payment vouchers accepted by a real merchant.
+
+Use these exact strings when creating location QR codes:
+  CAMPUSFIX:A101
+  CAMPUSFIX:B-TOILET
+  CAMPUSFIX:C202
+  CAMPUSFIX:B204
+
+Flutter checks (project root):
+  flutter analyze
+  flutter test
+
+Backend checks (backend folder):
+  node --test test/api.test.js test/google-auth.test.js
+  npm run test:postgres
+The second command requires the PostgreSQL database configured in backend/.env.
+The current npm test command may automatically discover the database-test launcher,
+so prefer the explicit test-file command above.
+
+9. Troubleshooting
+------------------
+Cannot reach CampusFix:
+  Check the backend, database, API_URL, firewall, and network connection.
+Incorrect email/password/account type:
+  Check the selected login page and the password used when the account was seeded.
+Google origin_mismatch:
+  Check that the Google Cloud authorized origin matches the actual page origin.
+ngrok offline / ERR_NGROK_3200:
+  Restart ngrok.
+ERR_NGROK_8012:
+  ngrok is connected, but the local backend on port 3000 is unavailable.
+Camera blocked:
+  Allow camera access for the current website, then stop and restart scanning.
+  Alternatively, enter the printed location code manually.
+Old interface still displayed:
+  Rebuild /mobile/ and refresh the page. For Android Studio debugging, try Hot Restart.
+
+Further documentation: README.md
+Architecture, ERD, and API reference: docs/architecture.md
+Database schema: backend/sql/001_initial.sql
