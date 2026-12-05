@@ -1,0 +1,26 @@
+{
+  "name": "campusfix-api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node --env-file=.env src/server.js",
+    "dev": "node --env-file=.env --watch src/server.js",
+    "migrate": "node --env-file=.env src/migrate.js",
+    "seed": "node --env-file=.env src/seed.js",
+    "preview": "node src/preview.js",
+    "test": "node --test",
+    "test:postgres": "node --env-file=.env src/test-postgres.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.5.0",
+    "google-auth-library": "^9.15.1",
+    "helmet": "^8.0.0",
+    "multer": "^2.0.2",
+    "pg": "^8.13.3",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": { "@electric-sql/pglite": "^0.3.14", "supertest": "^7.1.1" },
+  "engines": { "node": ">=20.11" }
+}

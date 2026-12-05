@@ -77,7 +77,7 @@ The script asks for the PostgreSQL administrator password privately, creates a s
 
 | Account | Email | Password |
 | --- | --- | --- |
-| Student | nur.aina@university.edu | Your configured SEED_PASSWORD |
+| Student | tarumt@student.edu.my | Your configured SEED_PASSWORD |
 | Maintenance | daniel@tarc.edu.my | Your configured SEED_PASSWORD |
 
 Switch to **Staff login** on the login page for the maintenance account. Seed creates users, categories, locations and four rewards. Reports start empty so submitted records are real. Re-running seed does not reset existing passwords or points.
