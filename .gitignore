@@ -46,3 +46,10 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Local reference material and backend secrets
+.reference/
+backend/node_modules/
+backend/.env
+backend/coverage/
+.local/
