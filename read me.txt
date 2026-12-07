@@ -294,3 +294,11 @@ If Android rejects an update due to a signing mismatch, manually uninstall the o
 app and run again; uninstalling removes local app data, but not server-side records.
 The current release build also uses the debug signing config. Use a separate
 production key before publishing a production release.
+Google Client ID default:
+The Flutter app includes the CampusFix public Web OAuth client ID in
+lib/data/google_config.dart for both Chrome and Android. Passing
+--dart-define=GOOGLE_CLIENT_ID=... overrides it; an explicitly empty value disables
+Google login. No client secret is bundled. Backend GOOGLE_CLIENT_ID must match.
+Android still requires the registered package and shared signing certificate;
+Chrome still requires its origin to be registered in Google Cloud.
+Stop and restart the app after changing build configuration (not just hot reload).

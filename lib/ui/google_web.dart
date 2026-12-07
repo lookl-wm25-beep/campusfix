@@ -5,6 +5,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:google_sign_in_web/web_only.dart' as web;
 
 import '../data/api.dart';
+import '../data/google_config.dart';
 import 'common.dart';
 
 class GoogleWebButton extends StatefulWidget {
@@ -22,9 +23,7 @@ class _GoogleWebButtonState extends State<GoogleWebButton> {
   @override
   void initState() {
     super.initState();
-    google = GoogleSignIn(
-      clientId: const String.fromEnvironment('GOOGLE_CLIENT_ID'),
-    );
+    google = GoogleSignIn(clientId: googleClientId);
     subscription = google.onCurrentUserChanged.listen(
       (account) async {
         if (account == null || busy) return;

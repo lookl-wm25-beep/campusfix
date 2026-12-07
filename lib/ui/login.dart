@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
 import '../data/api.dart';
+import '../data/google_config.dart';
 import 'common.dart';
 import 'google_web_stub.dart' if (dart.library.js_interop) 'google_web.dart';
 
@@ -14,8 +15,7 @@ class LoginPage extends StatefulWidget {
 }
 
 class _LoginPageState extends State<LoginPage> {
-  static const googleConfigured =
-      String.fromEnvironment('GOOGLE_CLIENT_ID') != '';
+  static const googleConfigured = googleClientId != '';
   final email = TextEditingController(), password = TextEditingController();
   final form = GlobalKey<FormState>();
   bool staff = false, busy = false, hidden = true;
@@ -43,7 +43,7 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   Future<void> google() async {
-    const clientId = String.fromEnvironment('GOOGLE_CLIENT_ID');
+    const clientId = googleClientId;
     if (clientId.isEmpty) {
       showError(
         context,
@@ -173,9 +173,7 @@ class _LoginPageState extends State<LoginPage> {
               ),
               busyButton(busy, 'Login', login),
               gap(12),
-              if (!staff &&
-                  kIsWeb &&
-                  const String.fromEnvironment('GOOGLE_CLIENT_ID') != '')
+              if (!staff && kIsWeb && googleConfigured)
                 GoogleWebButton(api: widget.api)
               else if (!staff)
                 OutlinedButton.icon(
