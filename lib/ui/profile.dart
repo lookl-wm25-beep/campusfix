@@ -162,17 +162,6 @@ class _ProfilePageState extends State<ProfilePage> {
         ),
         gap(),
         OutlinedButton.icon(
-          onPressed: () => Navigator.push(
-            context,
-            MaterialPageRoute<void>(
-              builder: (_) => ChangePassword(api: widget.api),
-            ),
-          ),
-          icon: const Icon(Icons.lock_outline, size: 18),
-          label: const Text('Change Password'),
-        ),
-        gap(14),
-        OutlinedButton.icon(
           style: OutlinedButton.styleFrom(
             foregroundColor: Colors.red,
             side: const BorderSide(color: Color(0xFFFFC6CA)),
@@ -283,105 +272,6 @@ class _EditProfileState extends State<EditProfile> {
             ),
             gap(),
             busyButton(busy, 'Save Profile', save),
-            gap(12),
-            OutlinedButton(
-              onPressed: busy ? null : () => Navigator.pop(context),
-              child: const Text('Cancel'),
-            ),
-          ],
-        ),
-      ),
-    ),
-  );
-}
-
-class ChangePassword extends StatefulWidget {
-  final CampusApi api;
-  const ChangePassword({super.key, required this.api});
-  @override
-  State<ChangePassword> createState() => _ChangePasswordState();
-}
-
-class _ChangePasswordState extends State<ChangePassword> {
-  final current = TextEditingController(),
-      next = TextEditingController(),
-      confirm = TextEditingController();
-  final form = GlobalKey<FormState>();
-  bool busy = false;
-  @override
-  void dispose() {
-    current.dispose();
-    next.dispose();
-    confirm.dispose();
-    super.dispose();
-  }
-
-  Future<void> save() async {
-    if (!form.currentState!.validate()) return;
-    setState(() => busy = true);
-    try {
-      await widget.api.post('/me/password', {
-        'current_password': current.text,
-        'new_password': next.text,
-      });
-      if (mounted) {
-        Navigator.popUntil(context, (r) => r.isFirst);
-        showSuccess(context, 'Password changed. Please sign in again.');
-      }
-      await widget.api.clearSession();
-    } catch (e) {
-      if (mounted) showError(context, e);
-    } finally {
-      if (mounted) setState(() => busy = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Change Password')),
-    body: SingleChildScrollView(
-      padding: const EdgeInsets.all(22),
-      child: Form(
-        key: form,
-        child: Column(
-          children: [
-            const Panel(
-              color: Color(0xFFF2F7FF),
-              child: Text(
-                'Create a secure password with at least 8 characters.',
-                style: TextStyle(color: brand, fontSize: 12),
-              ),
-            ),
-            gap(24),
-            labeled(
-              'Current Password',
-              TextFormField(
-                controller: current,
-                obscureText: true,
-                validator: (v) =>
-                    (v?.isEmpty ?? true) ? 'Enter your current password' : null,
-              ),
-            ),
-            labeled(
-              'New Password',
-              TextFormField(
-                controller: next,
-                obscureText: true,
-                maxLength: 200,
-                validator: (v) =>
-                    (v?.length ?? 0) < 8 ? 'Use at least 8 characters' : null,
-              ),
-            ),
-            labeled(
-              'Confirm New Password',
-              TextFormField(
-                controller: confirm,
-                obscureText: true,
-                validator: (v) =>
-                    v != next.text ? 'Passwords do not match' : null,
-              ),
-            ),
-            busyButton(busy, 'Change Password', save),
             gap(12),
             OutlinedButton(
               onPressed: busy ? null : () => Navigator.pop(context),

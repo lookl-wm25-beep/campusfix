@@ -111,7 +111,7 @@ Important:
 - When connecting to an existing database, ask its owner for the current demo
   account credentials.
 - Re-running seed does not reset existing passwords, reports, or points.
-- If an account password was changed in Profile, use the updated password.
+- Use the account's current password; password changes are not available in Profile.
 - Student accounts cannot log in through the Staff page, and vice versa.
 - Public staff registration is not provided. Staff use email/password login;
   Google login is not available on the Staff page.

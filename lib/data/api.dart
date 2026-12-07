@@ -37,19 +37,19 @@ class CampusApi extends ChangeNotifier {
   Timer? _reconnect;
   bool _disposed = false;
   CampusApi({String? url, http.Client? client, FlutterSecureStorage? storage})
-    : baseUrl =
-          url ??
+      : baseUrl =
+      url ??
           (configuredUrl.isNotEmpty
               ? configuredUrl
               : (kIsWeb && Uri.base.path.startsWith('/mobile/')
-                    ? Uri.base.origin
-                    : kIsWeb && webConfiguredUrl.isNotEmpty
-                    ? webConfiguredUrl
-                    : !kIsWeb && defaultTargetPlatform == TargetPlatform.android
-                    ? 'http://10.0.2.2:3000'
-                    : 'http://localhost:3000')),
-      client = client ?? http.Client(),
-      storage = storage ?? const FlutterSecureStorage();
+              ? Uri.base.origin
+              : kIsWeb && webConfiguredUrl.isNotEmpty
+              ? webConfiguredUrl
+              : !kIsWeb && defaultTargetPlatform == TargetPlatform.android
+              ? 'http://10.0.2.2:3000'
+              : 'http://localhost:3000')),
+        client = client ?? http.Client(),
+        storage = storage ?? const FlutterSecureStorage();
   bool get isStaff => user?['role'] == 'staff';
   Future<void> restore() async {
     try {
@@ -116,11 +116,11 @@ class CampusApi extends ChangeNotifier {
   Future<dynamic> post(String path, Json body) => request('POST', path, body);
   Future<dynamic> patch(String path, Json body) => request('PATCH', path, body);
   Future<dynamic> multipart(
-    String method,
-    String path,
-    Map<String, String> fields,
-    Map<String, XFile> photos,
-  ) async {
+      String method,
+      String path,
+      Map<String, String> fields,
+      Map<String, XFile> photos,
+      ) async {
     final req = http.MultipartRequest(method, uri(path))
       ..headers.addAll(headers)
       ..fields.addAll(fields);
@@ -133,7 +133,9 @@ class CampusApi extends ChangeNotifier {
         http.MultipartFile.fromBytes(
           entry.key,
           bytes,
-          filename: entry.value.name,
+          // In-memory picks can have an empty name on mobile. The server
+          // needs a filename to recognize the multipart field as a file.
+          filename: entry.value.name.isEmpty ? entry.key : entry.value.name,
         ),
       );
     }
@@ -225,15 +227,15 @@ class CampusApi extends ChangeNotifier {
 
     socket.ready
         .then((_) {
-          if (token == currentToken) {
-            socket.sink.add(jsonEncode({'token': currentToken}));
-          }
-        })
+      if (token == currentToken) {
+        socket.sink.add(jsonEncode({'token': currentToken}));
+      }
+    })
         .catchError((Object _) {
-          disconnected();
-        });
+      disconnected();
+    });
     socket.stream.listen(
-      (data) {
+          (data) {
         if (_disposed || token != currentToken) return;
         final message = jsonDecode(data as String);
         if (message['type'] == 'connected' || message['type'] == 'refresh') {
