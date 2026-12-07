@@ -4,10 +4,12 @@ import { readFileSync } from 'node:fs';
 import { WebSocketServer, WebSocket } from 'ws';
 import { pool } from './db.js';
 import { createApp, sessionUser } from './app.js';
+import { startReportRetention } from './report-retention.js';
 
 const sockets=new Set();
 const publish=ids=>{for(const ws of sockets) if(ids.includes(ws.userId) && ws.readyState===WebSocket.OPEN) ws.send(JSON.stringify({type:'refresh'}));};
 const revoke=id=>{for(const ws of sockets) if(ws.userId===id) ws.close(4001,'Session revoked');};
+const stopReportRetention=startReportRetention(pool,publish);
 const app=createApp(pool,publish,revoke);
 const server=createServer(app);
 const servers=[server];
@@ -42,5 +44,5 @@ const heartbeat=setInterval(async()=>{
   }
 },30000);
 server.listen(Number(process.env.PORT || 3000),process.env.HOST || '127.0.0.1',()=>console.log('CampusFix API listening on port '+(process.env.PORT || 3000)));
-async function shutdown(){clearInterval(heartbeat);for(const ws of sockets)ws.close();wss.close();for(const listener of servers)listener.close();await pool.end();}
+async function shutdown(){stopReportRetention();clearInterval(heartbeat);for(const ws of sockets)ws.close();wss.close();for(const listener of servers)listener.close();await pool.end();}
 process.on('SIGINT',shutdown);process.on('SIGTERM',shutdown);

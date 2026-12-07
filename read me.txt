@@ -255,3 +255,11 @@ Old interface still displayed:
 Further documentation: README.md
 Architecture, ERD, and API reference: docs/architecture.md
 Database schema: backend/sql/001_initial.sql
+
+Completed report retention:
+Reports with status completed are automatically deleted 24 hours after completed_at.
+The backend checks every minute and once at startup. If the computer is offline,
+expired reports are removed when the backend starts again. Report photos, history,
+and associated report-point transaction entries are removed; earned point balances
+and redeemed vouchers are retained. Pending and in-progress reports are unaffected.
+This also applies to existing completed reports when the updated backend starts.

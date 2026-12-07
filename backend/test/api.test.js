@@ -8,6 +8,7 @@ import request from 'supertest';
 import { OAuth2Client } from 'google-auth-library';
 import { createApp } from '../src/app.js';
 import { hashPassword } from '../src/security.js';
+import { deleteExpiredReports } from '../src/report-retention.js';
 
 let pg,app,student,other,staff,outsider,location,report,testSchema;
 const ids={student:randomUUID(),other:randomUUID(),staff:randomUUID(),outsider:randomUUID()};
@@ -104,4 +105,25 @@ test('password change invalidates sessions and rejects old credentials',async()=
   const res=await request(app).post('/me/password').set(auth(student)).send({current_password:password,new_password:'NewPassword42!'});assert.equal(res.status,204);
   assert.equal((await request(app).get('/me').set(auth(student))).status,401);
   assert.equal((await request(app).post('/auth/login').send({email:'student@campus.edu',password,role:'student'})).status,401);
+});
+
+test('retention deletes only expired completed reports and preserves balances and vouchers',async()=>{
+  const db={connect:async()=>({query:(...args)=>pg.query(...args),release(){}})};
+  const balance=(await pg.query('SELECT points FROM users WHERE id=$1',[ids.student])).rows[0].points;
+  const vouchers=(await pg.query('SELECT count(*)::int AS n FROM redemptions')).rows[0].n;
+  assert.equal((await deleteExpiredReports(db)).length,0);
+  await pg.query("UPDATE reports SET completed_at=now()-interval '23 hours 59 minutes' WHERE id=$1",[report.id]);
+  assert.equal((await deleteExpiredReports(db)).length,0);
+  await pg.query("UPDATE reports SET created_at=now()-interval '3 days' WHERE status='pending'");
+  await pg.query("UPDATE reports SET completed_at=now()-interval '24 hours' WHERE id=$1",[report.id]);
+  const deleted=await deleteExpiredReports(db);
+  assert.deepEqual(deleted.map(r=>r.id),[report.id]);
+  for(const table of ['reports','report_history','report_photos','point_transactions']) {
+    const column=table==='reports'?'id':'report_id';
+    assert.equal((await pg.query(`SELECT count(*)::int AS n FROM ${table} WHERE ${column}=$1`,[report.id])).rows[0].n,0);
+  }
+  assert.equal((await pg.query("SELECT count(*)::int AS n FROM reports WHERE status='pending'")).rows[0].n,4);
+  assert.equal((await pg.query('SELECT points FROM users WHERE id=$1',[ids.student])).rows[0].points,balance);
+  assert.equal((await pg.query('SELECT count(*)::int AS n FROM redemptions')).rows[0].n,vouchers);
+  assert.equal((await deleteExpiredReports(db)).length,0);
 });
