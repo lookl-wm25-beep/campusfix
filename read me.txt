@@ -263,3 +263,34 @@ expired reports are removed when the backend starts again. Report photos, histor
 and associated report-point transaction entries are removed; earned point balances
 and redeemed vouchers are retained. Pending and in-progress reports are unaffected.
 This also applies to existing completed reports when the updated backend starts.
+
+Switching Chrome and Android Emulator in Android Studio:
+Use the shared main.dart run configuration and change only the target device.
+The local configuration passes WEB_API_URL=https://localhost:3443 for Chrome.
+Android ignores WEB_API_URL and uses http://10.0.2.2:3000 by default.
+Stop the current run, select Chrome or an Android emulator, and click Run again.
+Do not add a shared API_URL argument: it overrides the platform selection.
+The /mobile/ web preview continues to use its own page origin.
+Android Google login still requires its package name and signing SHA-1 to be
+registered in Google Cloud. Automatic API selection does not configure OAuth.
+
+Shared Android development signing (required for this project's Android builds):
+The project now uses one dedicated team development key for all computers.
+The development signing files are included with the project. No separate ZIP or
+manual extraction is needed. Included files:
+  android/team-signing/team-debug.p12
+  android/team-signing/signing.properties
+Gradle loads these files automatically. No per-computer SHA-1 registration is needed
+when everyone uses this same key and package name. Missing files produce a clear
+build error rather than silently selecting a different signing certificate.
+Register the team key once as an Android OAuth client in the same Google Cloud project:
+  Package: my.edu.tarc.campusfix
+  SHA-1: 82:20:BC:77:1C:4D:99:A4:40:63:3E:83:31:02:F3:AA:4C:E5:EA:99
+The shared key replaces the per-computer debug SHA-1 instructions above.
+Keep the existing Web GOOGLE_CLIENT_ID in the backend and Flutter run arguments.
+This bundled key is for development only and is shared with the source code.
+Do not use it as a production signing identity. Do not regenerate it per computer.
+If Android rejects an update due to a signing mismatch, manually uninstall the old
+app and run again; uninstalling removes local app data, but not server-side records.
+The current release build also uses the debug signing config. Use a separate
+production key before publishing a production release.

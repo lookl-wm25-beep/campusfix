@@ -21,6 +21,7 @@ class ApiException implements Exception {
 
 class CampusApi extends ChangeNotifier {
   static const configuredUrl = String.fromEnvironment('API_URL');
+  static const webConfiguredUrl = String.fromEnvironment('WEB_API_URL');
   final String baseUrl;
   final http.Client client;
   final FlutterSecureStorage storage;
@@ -42,6 +43,8 @@ class CampusApi extends ChangeNotifier {
               ? configuredUrl
               : (kIsWeb && Uri.base.path.startsWith('/mobile/')
                     ? Uri.base.origin
+                    : kIsWeb && webConfiguredUrl.isNotEmpty
+                    ? webConfiguredUrl
                     : !kIsWeb && defaultTargetPlatform == TargetPlatform.android
                     ? 'http://10.0.2.2:3000'
                     : 'http://localhost:3000')),

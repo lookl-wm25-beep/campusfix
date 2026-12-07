@@ -1,8 +1,19 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+val teamSigningFile = rootProject.file("team-signing/signing.properties")
+val teamSigning = Properties()
+if (!teamSigningFile.isFile) {
+    throw GradleException("CampusFix development signing is missing. Restore android/team-signing from the complete project. See read me.txt.")
+}
+teamSigningFile.inputStream().use { teamSigning.load(it) }
+val teamKeyStore = rootProject.file("team-signing/team-debug.p12")
+if (!teamKeyStore.isFile) throw GradleException("Missing android/team-signing/team-debug.p12")
 
 android {
     namespace = "my.edu.tarc.campusfix"
@@ -27,6 +38,16 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+    }
+
+    signingConfigs {
+        getByName("debug") {
+            storeFile = teamKeyStore
+            storeType = "PKCS12"
+            storePassword = teamSigning.getProperty("storePassword")
+            keyAlias = teamSigning.getProperty("keyAlias")
+            keyPassword = teamSigning.getProperty("keyPassword")
+        }
     }
 
     buildTypes {
