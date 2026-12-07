@@ -415,6 +415,15 @@ class _ScanLocationState extends State<ScanLocation> {
                 ),
         ),
         gap(25),
+        if (busy) ...[
+          const Center(child: CircularProgressIndicator()),
+          gap(10),
+          const Text(
+            'QR code detected. Looking up location...',
+            textAlign: TextAlign.center,
+          ),
+          gap(16),
+        ],
         const Text(
           'Find the location QR code',
           textAlign: TextAlign.center,

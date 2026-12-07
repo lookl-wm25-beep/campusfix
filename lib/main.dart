@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
+import 'package:mobile_scanner/mobile_scanner.dart';
 
 import 'data/api.dart';
 import 'ui/common.dart';
@@ -7,6 +9,13 @@ import 'ui/shell.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  if (kIsWeb) {
+    // Use the same decoder across mobile browsers instead of relying on
+    // browser-specific BarcodeDetector implementations.
+    MobileScannerPlatform.instance.setWebBarcodeReader(
+      WebBarcodeReader.zxingWasm,
+    );
+  }
   runApp(const CampusFixApp());
 }
 
