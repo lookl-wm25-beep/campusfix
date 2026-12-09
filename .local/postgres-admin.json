@@ -1,0 +1,6 @@
+{
+  "password": "3da8b1d178ab073f6435982ec3b4d1a450bfe0579eb58b9d",
+  "user": "postgres",
+  "port": 5432,
+  "host": "127.0.0.1"
+}

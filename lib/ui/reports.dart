@@ -8,6 +8,7 @@ class ReportsPage extends StatefulWidget {
   final CampusApi api;
   final bool dashboard;
   final VoidCallback? onReport, onViewReports;
+
   const ReportsPage({
     super.key,
     required this.api,
@@ -15,18 +16,129 @@ class ReportsPage extends StatefulWidget {
     this.onReport,
     this.onViewReports,
   });
+
   @override
   State<ReportsPage> createState() => _ReportsPageState();
 }
 
 class _ReportsPageState extends State<ReportsPage> {
-  late Future<dynamic> data;
+  late Future<(List<Json>, List<String>)> data;
+
   int revision = 0;
-  String filter = 'all', search = '';
+  String search = '';
+
+  Set<String> statuses = {};
+  Set<String> categories = {};
+
+  // Fixed category options
+  final List<String> categoryOptions = [
+    'Air Conditioner',
+    'Electrical',
+    'Furniture',
+    'Other',
+    'Plumbing',
+  ];
+
+  // Filter button
+  Widget filterButton(
+      String title,
+      List<String> options,
+      Set<String> selected,
+      String Function(String) label,
+      ValueChanged<Set<String>> apply,
+      ) {
+    final summary = selected.isEmpty
+        ? 'All'
+        : selected.length == 1
+        ? label(selected.first)
+        : '${selected.length} selected';
+
+    return ActionChip(
+      label: Text('$title: $summary ▾'),
+      onPressed: () async {
+        final draft = {...selected};
+
+        final result = await showModalBottomSheet<Set<String>>(
+          context: context,
+          isScrollControlled: true,
+          builder: (context) => StatefulBuilder(
+            builder: (context, update) => SafeArea(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ListTile(
+                    title: Text(
+                      title,
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                  ),
+
+                  Flexible(
+                    child: ListView(
+                      shrinkWrap: true,
+                      children: [
+                        // All option
+                        CheckboxListTile(
+                          title: const Text('All'),
+                          value: draft.isEmpty,
+                          onChanged: (_) {
+                            update(() {
+                              draft.clear();
+                            });
+                          },
+                        ),
+
+                        // Category and status options
+                        for (final option in options)
+                          CheckboxListTile(
+                            title: Text(label(option)),
+                            value: draft.contains(option),
+                            onChanged: (checked) {
+                              update(() {
+                                if (checked == true) {
+                                  draft.add(option);
+                                } else {
+                                  draft.remove(option);
+                                }
+                              });
+                            },
+                          ),
+                      ],
+                    ),
+                  ),
+
+                  // Apply button
+                  Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: FilledButton(
+                        onPressed: () {
+                          Navigator.pop(context, draft);
+                        },
+                        child: const Text('Apply'),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+
+        if (mounted && result != null) {
+          setState(() => apply(result));
+        }
+      },
+    );
+  }
+
   @override
   void initState() {
     super.initState();
-    data = widget.api.get('/reports');
+
+    data = loadReports();
+
     revision = widget.api.revision;
     widget.api.addListener(changed);
   }
@@ -44,17 +156,29 @@ class _ReportsPageState extends State<ReportsPage> {
     super.dispose();
   }
 
+  // Load reports and use fixed categories
+  Future<(List<Json>, List<String>)> loadReports() async {
+    final results = await widget.api.get('/reports');
+
+    return (List<Json>.from(results), categoryOptions);
+  }
+
+  // Reload reports
   Future<void> reload() async {
     if (!mounted) return;
-    final next = widget.api.get('/reports');
+
+    final next = loadReports();
+
     setState(() {
       data = next;
     });
+
     try {
       await next;
     } catch (_) {}
   }
 
+  // Open report details
   Future<void> open(Json report) async {
     await Navigator.push(
       context,
@@ -62,36 +186,56 @@ class _ReportsPageState extends State<ReportsPage> {
         builder: (_) => ReportDetail(api: widget.api, id: report['id']),
       ),
     );
+
     reload();
   }
 
   @override
-  Widget build(BuildContext context) => FutureBuilder<dynamic>(
+  Widget build(
+      BuildContext context,
+      ) => FutureBuilder<(List<Json>, List<String>)>(
     future: data,
     builder: (context, s) {
-      if (s.hasError) return LoadError(s.error!, reload);
-      if (!s.hasData) return const Center(child: CircularProgressIndicator());
-      final all = List<Json>.from(s.data);
+      if (s.hasError) {
+        return LoadError(s.error!, reload);
+      }
+
+      if (!s.hasData) {
+        return const Center(child: CircularProgressIndicator());
+      }
+
+      final (all, loadedCategories) = s.data!;
+
       final staff = widget.api.isStaff;
-      final reports = all
-          .where(
-            (r) =>
-                (filter == 'all' || r['status'] == filter) &&
-                '${r['title']} ${reportCode(r['id'])}'.toLowerCase().contains(
-                  search.toLowerCase(),
-                ),
-          )
-          .toList();
+
+      final activeCategories = categories.intersection(
+        loadedCategories.toSet(),
+      );
+
+      // Filter reports
+      final reports = all.where((r) {
+        return (!staff ||
+            widget.dashboard ||
+            ((statuses.isEmpty || statuses.contains(r['status'])) &&
+                (activeCategories.isEmpty ||
+                    activeCategories.contains(r['category'])))) &&
+            '${r['title']} ${reportCode(r['id'])}'.toLowerCase().contains(
+              search.toLowerCase(),
+            );
+      }).toList();
+
       return RefreshIndicator(
         onRefresh: reload,
         child: ListView(
           padding: const EdgeInsets.all(20),
           physics: const AlwaysScrollableScrollPhysics(),
           children: [
+            // Header
             Row(
               children: [
                 const BrandIcon(),
                 const SizedBox(width: 10),
+
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -99,11 +243,12 @@ class _ReportsPageState extends State<ReportsPage> {
                       Text(
                         staff
                             ? (widget.dashboard
-                                  ? 'Staff Dashboard'
-                                  : 'Assigned Reports')
+                            ? 'Staff Dashboard'
+                            : 'Assigned Reports')
                             : 'My Reports',
                         style: Theme.of(context).textTheme.titleLarge,
                       ),
+
                       Text(
                         widget.dashboard || !staff
                             ? 'Hello, ${widget.api.user!['name'].toString().split(' ').first}'
@@ -115,7 +260,10 @@ class _ReportsPageState extends State<ReportsPage> {
                 ),
               ],
             ),
+
             gap(26),
+
+            // Student section
             if (!staff) ...[
               InkWell(
                 onTap: widget.onReport,
@@ -135,10 +283,13 @@ class _ReportsPageState extends State<ReportsPage> {
                       ),
                     ],
                   ),
+
                   child: const Row(
                     children: [
                       Icon(Icons.add, color: Colors.white, size: 30),
+
                       SizedBox(width: 15),
+
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -151,6 +302,7 @@ class _ReportsPageState extends State<ReportsPage> {
                                 fontSize: 17,
                               ),
                             ),
+
                             Text(
                               'Tell us what needs attention',
                               style: TextStyle(
@@ -161,24 +313,31 @@ class _ReportsPageState extends State<ReportsPage> {
                           ],
                         ),
                       ),
+
                       Icon(Icons.chevron_right, color: Colors.white),
                     ],
                   ),
                 ),
               ),
+
               gap(28),
+
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   const Text('Submitted reports'),
+
                   Text(
                     '${all.length} total',
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ],
               ),
+
               gap(12),
             ],
+
+            // Staff Dashboard
             if (staff && widget.dashboard) ...[
               Panel(
                 color: const Color(0xFFF1F6FF),
@@ -189,7 +348,9 @@ class _ReportsPageState extends State<ReportsPage> {
                       'Campus maintenance',
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
+
                     gap(),
+
                     Row(
                       children: [
                         for (final status in [
@@ -206,6 +367,7 @@ class _ReportsPageState extends State<ReportsPage> {
                                       .textTheme
                                       .headlineMedium,
                                 ),
+
                                 Text(
                                   statusLabel(status),
                                   style: const TextStyle(
@@ -218,7 +380,9 @@ class _ReportsPageState extends State<ReportsPage> {
                           ),
                       ],
                     ),
+
                     gap(),
+
                     FilledButton(
                       onPressed: widget.onViewReports,
                       child: const Text('View Assigned Reports'),
@@ -226,58 +390,89 @@ class _ReportsPageState extends State<ReportsPage> {
                   ],
                 ),
               ),
+
               gap(24),
+
               const Text('Recent assignments'),
+
               gap(12),
             ],
+
+            // Staff Assigned Reports
             if (staff && !widget.dashboard) ...[
+              // Search
               TextField(
                 decoration: const InputDecoration(
                   hintText: 'Search report ID or issue title',
                   prefixIcon: Icon(Icons.search, size: 20),
                 ),
-                onChanged: (v) => setState(() => search = v),
+                onChanged: (v) {
+                  setState(() => search = v);
+                },
               ),
+
               gap(12),
+
+              // Status and Category filters
               Wrap(
                 spacing: 6,
                 children: [
-                  for (final value in [
-                    'all',
-                    'pending',
-                    'in_progress',
-                    'completed',
-                  ])
-                    ChoiceChip(
-                      label: Text(
-                        value == 'all' ? 'All' : statusLabel(value),
-                        style: const TextStyle(fontSize: 11),
-                      ),
-                      selected: filter == value,
-                      onSelected: (_) => setState(() => filter = value),
-                      showCheckmark: false,
+                  filterButton(
+                    'Status',
+                    ['pending', 'in_progress', 'completed'],
+                    statuses,
+                    statusLabel,
+                        (v) => statuses = v,
+                  ),
+
+                  filterButton(
+                    'Category',
+                    categoryOptions,
+                    activeCategories,
+                        (v) => v,
+                        (v) => categories = v,
+                  ),
+
+                  // Clear filters
+                  if (statuses.isNotEmpty || activeCategories.isNotEmpty)
+                    TextButton(
+                      onPressed: () {
+                        setState(() {
+                          statuses.clear();
+                          categories.clear();
+                        });
+                      },
+                      child: const Text('Clear filters'),
                     ),
                 ],
               ),
+
               gap(12),
             ],
+
+            // Empty state
             if (reports.isEmpty)
               EmptyState(
                 all.isEmpty ? 'No reports yet' : 'No matching reports',
+
                 staff
                     ? 'Assigned maintenance requests will appear here.'
                     : 'Report a facility issue to help improve your campus.',
               ),
+
+            // Report cards
             for (final report in (widget.dashboard ? reports.take(4) : reports))
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),
                 child: InkWell(
                   onTap: () => open(report),
                   borderRadius: BorderRadius.circular(17),
+
                   child: Panel(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        // Report ID and status
                         if (staff) ...[
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -290,11 +485,15 @@ class _ReportsPageState extends State<ReportsPage> {
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
+
                               StatusBadge(report['status']),
                             ],
                           ),
+
                           gap(12),
                         ],
+
+                        // Report information
                         Row(
                           children: [
                             if (!staff) ...[
@@ -303,8 +502,10 @@ class _ReportsPageState extends State<ReportsPage> {
                                 color: brand,
                                 size: 22,
                               ),
+
                               const SizedBox(width: 14),
                             ],
+
                             Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -315,7 +516,9 @@ class _ReportsPageState extends State<ReportsPage> {
                                         .textTheme
                                         .titleMedium,
                                   ),
+
                                   gap(5),
+
                                   if (staff)
                                     Text(
                                       report['category'],
@@ -323,6 +526,7 @@ class _ReportsPageState extends State<ReportsPage> {
                                           .textTheme
                                           .bodySmall,
                                     ),
+
                                   Text(
                                     '⌖ ${report['location']}',
                                     style: Theme.of(context)
@@ -332,6 +536,7 @@ class _ReportsPageState extends State<ReportsPage> {
                                 ],
                               ),
                             ),
+
                             const Icon(
                               Icons.chevron_right,
                               color: muted,
@@ -339,12 +544,16 @@ class _ReportsPageState extends State<ReportsPage> {
                             ),
                           ],
                         ),
+
+                        // Student report information
                         if (!staff) ...[
                           const Divider(),
+
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               StatusBadge(report['status'], student: true),
+
                               Text(
                                 dateLabel(report['created_at']),
                                 style: const TextStyle(
@@ -356,6 +565,7 @@ class _ReportsPageState extends State<ReportsPage> {
                           ),
                         ] else ...[
                           gap(5),
+
                           Text(
                             'Submitted ${dateLabel(report['created_at'])}',
                             style: const TextStyle(fontSize: 10, color: muted),

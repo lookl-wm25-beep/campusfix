@@ -29,8 +29,8 @@ For Android app testing:
 
 For accessing the web preview from a phone over the internet (optional):
 - ngrok and your own ngrok account. Configure your Authtoken locally.
-- Do not upload Authtokens, backend/.env, database passwords, or certificate
-  private keys to GitHub.
+- Keep personal ngrok Authtokens outside the project. This assignment distribution
+  intentionally bundles the existing backend configuration and local certificates.
 
 For a native iOS app (optional):
 - macOS, Xcode, and the appropriate signing configuration are required.
@@ -268,8 +268,8 @@ Switching Chrome and Android Emulator in Android Studio:
 Use the shared main.dart run configuration and change only the target device.
 The shared .idea/runConfigurations/main_dart.xml is included in the project.
 Open the full project in Android Studio and select the main.dart run configuration.
-Start your configured database and backend first; this portable configuration does
-not automatically run the original developer's local PostgreSQL startup script.
+The shared configuration runs CampusFix Backend before starting Flutter. It installs
+missing Node dependencies and starts the bundled local PostgreSQL and backend.
 Chrome always opens http://localhost:5173 and uses WEB_API_URL=http://localhost:3000.
 Authorize http://localhost:5173 once under Authorized JavaScript origins in the
 Google Cloud Web OAuth client. Keep this exact scheme, hostname and port.
@@ -310,3 +310,22 @@ Google login. No client secret is bundled. Backend GOOGLE_CLIENT_ID must match.
 Android still requires the registered package and shared signing certificate;
 Chrome still requires its origin to be registered in Google Cloud.
 Stop and restart the app after changing build configuration (not just hot reload).
+
+Bundled Windows assignment distribution
+---------------------------------------
+This assignment snapshot intentionally includes backend/.env and the entire .local
+folder, including the Windows PostgreSQL 17 binaries and a stopped database copy.
+It is for Windows x64. Do not run two copies of the bundled database simultaneously.
+Install Node.js (20.11 or later), Flutter, Android Studio with Flutter/Dart plugins,
+and Chrome first. Keep internet available for first-time dependency installation.
+Open the complete project folder and run Flutter Pub get once.
+Select the shared main.dart configuration and Chrome, then click Run.
+The CampusFix Backend before-run task installs missing Node dependencies and starts
+the bundled PostgreSQL database and API. If the IDE does not support shell-script
+run configurations, double-click Start Backend.bat before running main.dart.
+Chrome uses http://localhost:5173; the API uses port 3000 and PostgreSQL uses 5432.
+These ports must be free. Google Cloud must authorize http://localhost:5173 once.
+The snapshot retains existing database accounts and passwords. The SEED_PASSWORD
+value is not a password reset; use the existing account password if it was changed.
+The included credentials, certificates and data are intentionally shared for this
+assignment. Do not reuse them for a production deployment.

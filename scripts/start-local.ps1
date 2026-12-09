@@ -1,4 +1,4 @@
-param([switch]$Background)
+param([switch]$Background, [switch]$SkipPhonePreview)
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
 $localRoot = Join-Path $projectRoot '.local'
@@ -14,7 +14,7 @@ if ($LASTEXITCODE -ne 0) {
 }
 if ($Background) {
     $backendRoot = Join-Path $projectRoot 'backend'
-    if (Select-String -Path (Join-Path $backendRoot '.env') -Pattern '^LOCAL_WEB_PREVIEW=1$' -Quiet) {
+    if (-not $SkipPhonePreview -and (Select-String -Path (Join-Path $backendRoot '.env') -Pattern '^LOCAL_WEB_PREVIEW=1$' -Quiet)) {
         $phoneBundle = Join-Path $projectRoot 'build/mobile-web/main.dart.js'
         $phoneSources = @(Get-ChildItem (Join-Path $projectRoot 'lib'), (Join-Path $projectRoot 'web') -Recurse -File) + @(Get-Item (Join-Path $projectRoot 'pubspec.lock'), (Join-Path $PSScriptRoot 'build-phone-preview.ps1'), (Join-Path $backendRoot '.env'))
         if (-not (Test-Path $phoneBundle) -or ($phoneSources | Where-Object { $_.LastWriteTimeUtc -gt (Get-Item $phoneBundle).LastWriteTimeUtc } | Select-Object -First 1)) {

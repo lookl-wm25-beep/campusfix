@@ -1,0 +1,2 @@
+2026-12-09 19:37:42.106 +08 [8800] FATAL:  lock file "postmaster.pid" already exists
+2026-12-09 19:37:42.106 +08 [8800] HINT:  Is another postmaster (PID 33672) running in data directory "C:/Users/ASUS/StudioProjects/CampusFix/.local/pgdata"?
