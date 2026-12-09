@@ -266,7 +266,15 @@ This also applies to existing completed reports when the updated backend starts.
 
 Switching Chrome and Android Emulator in Android Studio:
 Use the shared main.dart run configuration and change only the target device.
-The local configuration passes WEB_API_URL=https://localhost:3443 for Chrome.
+The shared .idea/runConfigurations/main_dart.xml is included in the project.
+Open the full project in Android Studio and select the main.dart run configuration.
+Start your configured database and backend first; this portable configuration does
+not automatically run the original developer's local PostgreSQL startup script.
+Chrome always opens http://localhost:5173 and uses WEB_API_URL=http://localhost:3000.
+Authorize http://localhost:5173 once under Authorized JavaScript origins in the
+Google Cloud Web OAuth client. Keep this exact scheme, hostname and port.
+No local HTTPS certificate or manual Google Client ID argument is required.
+If port 5173 is occupied, stop the previous app run rather than using a random port.
 Android ignores WEB_API_URL and uses http://10.0.2.2:3000 by default.
 Stop the current run, select Chrome or an Android emulator, and click Run again.
 Do not add a shared API_URL argument: it overrides the platform selection.
