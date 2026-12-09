@@ -14,9 +14,11 @@ migrate_working_dir/
 
 # IntelliJ related
 *.iml
+!campusfix.iml
 *.ipr
 *.iws
 .idea/*
+!.idea/modules.xml
 !.idea/runConfigurations/
 .idea/runConfigurations/*
 !.idea/runConfigurations/main_dart.xml
